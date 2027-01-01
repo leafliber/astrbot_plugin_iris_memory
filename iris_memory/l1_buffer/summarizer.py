@@ -19,6 +19,9 @@ if TYPE_CHECKING:
 
 logger = get_logger("summarizer")
 
+# 未解析图片占位符（与已解析的 [图:描述] 区分）
+_PENDING_IMAGE_PLACEHOLDER = re.compile(r"\[IMG:[^\]]*\]")
+
 
 class Summarizer:
     """消息总结器
@@ -210,14 +213,15 @@ confidence 与 importance 只能是 high/medium/low。仅提取"需要总结的�
         """
         formatted = []
         for msg in messages:
+            content = _PENDING_IMAGE_PLACEHOLDER.sub("[图片]", msg.content)
             if msg.role == "user":
                 user_name = msg.metadata.get("user_name") if msg.metadata else None
                 if user_name:
-                    formatted.append(f"[{user_name}]: {msg.content}")
+                    formatted.append(f"[{user_name}]: {content}")
                 else:
-                    formatted.append(f"[用户]: {msg.content}")
+                    formatted.append(f"[用户]: {content}")
             else:
-                formatted.append(f"[助手]: {msg.content}")
+                formatted.append(f"[助手]: {content}")
         return "\n".join(formatted)
 
 
