@@ -319,6 +319,35 @@ class TestSummarizer:
         assert "[张三]: 你好" in result
         assert "[助手]: 你好！" in result
 
+    def test_format_messages_replaces_unparsed_img_placeholder_and_preserves_parsed(
+        self, mock_llm_manager
+    ):
+        _ = Summarizer(llm_manager=mock_llm_manager)
+
+        messages = [
+            ContextMessage(
+                role="user",
+                content="看看这个 [IMG:6f3a1b2c9d0e] 还有这张 [图:一只橘猫]",
+                timestamp=datetime.now(),
+                token_count=10,
+                source="user_001",
+                metadata={"user_name": "张三"},
+            ),
+            ContextMessage(
+                role="assistant",
+                content="收到 [IMG:abcdef123456] 啦",
+                timestamp=datetime.now(),
+                token_count=5,
+                source="bot",
+            ),
+        ]
+
+        result = Summarizer._format_messages(messages)
+
+        assert "[IMG:" not in result
+        assert "[张三]: 看看这个 [图片] 还有这张 [图:一只橘猫]" in result
+        assert "[助手]: 收到 [图片] 啦" in result
+
 
 class TestSegmentedQueueSummarization:
     def test_queue_full_triggers_summarize(self):
